@@ -46,6 +46,8 @@ export type CLIOptions = {
   consoleLevel?: 'error' | 'warning' | 'info' | 'debug';
   daemonSession?: string;
   device?: string;
+  dnrRules?: string;
+  dnrRulesFile?: string;
   extension?: boolean;
   executablePath?: string;
   grantPermissions?: string[];
@@ -95,6 +97,7 @@ export const defaultConfig: FullConfig = {
   network: {
     allowedOrigins: undefined,
     blockedOrigins: undefined,
+    dnrRules: undefined,
   },
   server: {},
   saveTrace: false,
@@ -302,6 +305,7 @@ export function configFromCLIOptions(cliOptions: CLIOptions): Config & { configF
     network: {
       allowedOrigins: cliOptions.allowedOrigins,
       blockedOrigins: cliOptions.blockedOrigins,
+      dnrRules: cliOptions.dnrRulesFile ? fs.readFileSync(cliOptions.dnrRulesFile, 'utf8') : cliOptions.dnrRules,
     },
     allowUnrestrictedFileAccess: cliOptions.allowUnrestrictedFileAccess,
     codegen: cliOptions.codegen,
@@ -340,6 +344,8 @@ function configFromEnv(): Config & { configFile?: string } {
   if (process.env.PLAYWRIGHT_MCP_CONSOLE_LEVEL)
     options.consoleLevel = enumParser<'error' | 'warning' | 'info' | 'debug'>('--console-level', ['error', 'warning', 'info', 'debug'], process.env.PLAYWRIGHT_MCP_CONSOLE_LEVEL);
   options.device = envToString(process.env.PLAYWRIGHT_MCP_DEVICE);
+  options.dnrRules = envToString(process.env.PLAYWRIGHT_MCP_DNR_RULES);
+  options.dnrRulesFile = envToString(process.env.PLAYWRIGHT_MCP_DNR_RULES_FILE);
   options.executablePath = envToString(process.env.PLAYWRIGHT_MCP_EXECUTABLE_PATH);
   options.extension = envToBoolean(process.env.PLAYWRIGHT_MCP_EXTENSION);
   options.grantPermissions = commaSeparatedList(process.env.PLAYWRIGHT_MCP_GRANT_PERMISSIONS);

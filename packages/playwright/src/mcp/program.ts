@@ -17,10 +17,13 @@
 /* eslint-disable no-console */
 
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 import { colors, ProgramOption } from 'playwright-core/lib/utilsBundle';
 import { registry } from 'playwright-core/lib/server';
 
+import { generateDNRExtension } from './dnr';
 import * as mcpServer from './sdk/server';
 import { startMcpDaemonServer } from './terminal/daemon';
 import { commaSeparatedList, dotenvFileLoader, enumParser, headerParser, numberParser, resolutionParser, resolveCLIConfig, semicolonSeparatedList } from './browser/config';
@@ -47,6 +50,8 @@ export function decorateCommand(command: Command, version: string) {
       .option('--config <path>', 'path to the configuration file.')
       .option('--console-level <level>', 'level of console messages to return: "error", "warning", "info", "debug". Each level includes the messages of more severe levels.', enumParser.bind(null, '--console-level', ['error', 'warning', 'info', 'debug']))
       .option('--device <device>', 'device to emulate, for example: "iPhone 15"')
+      .option('--dnr-rules <rules>', 'JSON string of DNR rules')
+      .option('--dnr-rules-file <path>', 'path to a JSON file containing DNR rules')
       .option('--executable-path <path>', 'path to the browser executable.')
       .option('--extension', 'Connect to a running browser instance (Edge/Chrome only). Requires the "Playwright MCP Bridge" browser extension to be installed.')
       .option('--grant-permissions <permissions...>', 'List of permissions to grant to the browser context, for example "geolocation", "clipboard-read", "clipboard-write".', commaSeparatedList)
@@ -103,6 +108,20 @@ export function decorateCommand(command: Command, version: string) {
           console.error(`\n    npx playwright install ffmpeg\n`);
           // eslint-disable-next-line no-restricted-properties
           process.exit(1);
+        }
+
+        if (config.network.dnrRules) {
+          if (config.browser.browserName !== 'chromium') {
+            console.warn('Warning: DNR rules via extension are currently only supported on Chromium. Chrome, Edge and other browsers do not support loading unpacked extensions in this mode. Ignoring --dnr-rules.');
+          } else {
+            const rules = config.network.dnrRules;
+            const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-mcp-dnr-'));
+            const extensionPath = await generateDNRExtension(rules, outputDir);
+
+            config.browser.launchOptions.args = config.browser.launchOptions.args || [];
+            config.browser.launchOptions.args.push(`--disable-extensions-except=${extensionPath}`);
+            config.browser.launchOptions.args.push(`--load-extension=${extensionPath}`);
+          }
         }
 
         const browserContextFactory = contextFactory(config);

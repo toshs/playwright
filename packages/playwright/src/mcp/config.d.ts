@@ -197,6 +197,11 @@ export type Config = {
      * - Wildcard port: `http://localhost:*` - matches any port on localhost with http protocol
      */
     blockedOrigins?: string[];
+
+    /**
+     * Declarative Net Request rules.
+     */
+    dnrRules?: string;
   };
 
   /**
